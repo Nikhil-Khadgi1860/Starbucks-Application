@@ -25,14 +25,29 @@ pipeline {
                 sh "docker build -t starbucks ."
             }
         }
-        stage("Tag & Push to DockerHub") {
-            steps {
-                script {
-                    withDockerRegistry(credentialsId: 'docker') {
-                        sh "docker tag starbucks nikhil93565/starbucks:latest"
-                        sh "docker push nikhil93565/starbucks:latest"
-                    }
-                }
+        stage('Tag & Push to DockerHub') {
+    steps {
+        script {
+            withCredentials([
+                usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_TOKEN'
+                )
+            ]) {
+                sh '''
+                    set +x
+
+                    echo "$DOCKER_TOKEN" | docker login \
+                    -u "$DOCKER_USER" --password-stdin
+
+                    docker tag starbucks:latest \
+                    nikhil93565/starbucks:latest
+
+                    docker push nikhil93565/starbucks:latest
+
+                    docker logout
+                '''
             }
         }
     }
