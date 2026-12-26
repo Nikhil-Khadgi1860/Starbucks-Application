@@ -9,58 +9,56 @@ pipeline {
 
     stages {
 
-        stage("Clean Workspace") {
+        stage('Clean Workspace') {
             steps {
                 cleanWs()
             }
         }
 
-        stage("Git Checkout") {
+        stage('Git Checkout') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/CloudDevOpsHub/Starbucks-Application.git'
+                    url: 'https://github.com/Nikhil-Khadgi1860/Starbucks-Application.git'
             }
         }
 
-        stage("Install NPM Dependencies") {
+        stage('Install NPM Dependencies') {
             steps {
-                sh "npm install"
+                sh 'npm install'
             }
         }
 
-        stage("Build Docker Image") {
+        stage('Build Docker Image') {
             steps {
-                sh "docker build -t starbucks:latest ."
+                sh 'docker build -t starbucks:latest .'
             }
         }
 
-        stage("Tag & Push to DockerHub") {
+        stage('Tag & Push to DockerHub') {
             steps {
-                script {
-                    withCredentials([
-                        usernamePassword(
-                            credentialsId: 'dockerhub-credentials',
-                            usernameVariable: 'DOCKER_USER',
-                            passwordVariable: 'DOCKER_TOKEN'
-                        )
-                    ]) {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
 
-                        sh '''
-                            set +x
+                        echo "$DOCKER_TOKEN" | docker login \
+                            -u "$DOCKER_USER" --password-stdin
 
-                            echo "$DOCKER_TOKEN" | docker login \
-                                -u "$DOCKER_USER" --password-stdin
+                        docker tag starbucks:latest \
+                            "$DOCKER_USER/starbucks:latest"
 
-                            docker tag starbucks:latest \
-                                nikhil93565/starbucks:latest
+                        docker push "$DOCKER_USER/starbucks:latest"
 
-                            docker push nikhil93565/starbucks:latest
-
-                            docker logout
-                        '''
-                    }
+                        docker logout
+                    '''
                 }
             }
         }
     }
 }
+
